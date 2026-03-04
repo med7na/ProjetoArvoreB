@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Fórmulas de Produção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0c0e;
+    --surface:   #111418;
+    --surface2:  #181d23;
+    --border:    #252b33;
+    --border2:   #2e3740;
+    --accent:    #00d4aa;
+    --accent2:   #00a882;
+    --warn:      #f0a500;
+    --danger:    #e05252;
+    --text:      #c8d0db;
+    --text2:     #7a8899;
+    --text3:     #3d4a58;
+    --mono:      'Share Tech Mono', monospace;
+    --sans:      'Barlow', sans-serif;
+    --cond:      'Barlow Condensed', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* grid lines background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.25;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ─────────────────────────────────────────── */
+  header {
+    position: relative; z-index: 10;
+    border-bottom: 1px solid var(--border2);
+    background: linear-gradient(180deg, #0d1117 0%, var(--bg) 100%);
+    padding: 0 32px;
+    display: flex; align-items: center; gap: 24px;
+    height: 64px;
+  }
+  .logo-badge {
+    background: var(--accent);
+    color: #000;
+    font-family: var(--cond);
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 4px 8px;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-family: var(--cond);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  .status-dot {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── LAYOUT ─────────────────────────────────────────── */
+  .app {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: calc(100vh - 64px);
+  }
+
+  /* ── SIDEBAR ─────────────────────────────────────────── */
+  aside {
+    grid-row: 1 / 3;
+    border-right: 1px solid var(--border2);
+    background: var(--surface);
+    padding: 0;
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    border-bottom: 1px solid var(--border);
+    padding: 16px;
+  }
+  .sidebar-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sidebar-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .produto-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    margin-bottom: 4px;
+    transition: all .15s;
+  }
+  .produto-item:hover { border-color: var(--border2); background: var(--surface2); }
+  .produto-item.active {
+    border-color: var(--accent);
+    background: rgba(0,212,170,.07);
+  }
+  .produto-item .pi-name {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13px;
+    color: #fff;
+    flex: 1;
+  }
+  .produto-item .pi-cost {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .produto-item .pi-del {
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); font-size: 14px; padding: 2px 4px;
+    border-radius: 2px; transition: .15s;
+    line-height: 1;
+  }
+  .produto-item .pi-del:hover { color: var(--danger); background: rgba(224,82,82,.12); }
+
+  /* ── TABS ────────────────────────────────────────────── */
+  .tabs {
+    display: flex; border-bottom: 1px solid var(--border2);
+    background: var(--surface);
+    padding: 0 24px;
+  }
+  .tab {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text2);
+    padding: 14px 18px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    text-transform: uppercase;
+    transition: .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── MAIN CONTENT ────────────────────────────────────── */
+  main {
+    padding: 24px;
+    overflow-y: auto;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── CARDS ────────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 12px 18px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-head h3 {
+    font-family: var(--cond);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .card-head .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    background: rgba(0,212,170,.12);
+    color: var(--accent);
+    border: 1px solid rgba(0,212,170,.25);
+    margin-left: auto;
+  }
+  .card-body { padding: 18px; }
+
+  /* ── TREE VISUALIZATION ──────────────────────────────── */
+  .tree-root { font-family: var(--mono); font-size: 13px; }
+
+  .tree-node { margin-bottom: 2px; }
+
+  .tree-node-row {
+    display: flex; align-items: center; gap: 0;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+  }
+  .tree-node-row:hover { background: rgba(255,255,255,.02); }
+
+  .tree-indent { display: inline-block; width: 24px; flex-shrink: 0; }
+  .tree-connector {
+    color: var(--text3); margin-right: 6px; flex-shrink: 0;
+  }
+
+  .tree-nome {
+    font-weight: normal; color: #fff; flex: 1;
+    min-width: 0;
+  }
+  .tree-nome.root-name {
+    color: var(--accent);
+    font-family: var(--cond);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .tree-meta {
+    display: flex; gap: 16px;
+    font-size: 12px; color: var(--text2);
+    flex-shrink: 0;
+  }
+  .tree-meta span { min-width: 70px; text-align: right; }
+  .tree-meta .val-total { color: var(--accent); }
+  .tree-meta .val-label { color: var(--text3); font-size: 10px; }
+
+  /* ── PRODUCAO TABLE ──────────────────────────────────── */
+  .prod-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .prod-table th {
+    background: var(--surface2);
+    color: var(--text2);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border2);
+  }
+  .prod-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .prod-table tr:last-child td { border-bottom: none; }
+  .prod-table tr:hover td { background: rgba(255,255,255,.02); }
+  .prod-table .num { text-align: right; }
+  .prod-table .total-row td {
+    background: rgba(0,212,170,.07);
+    color: var(--accent);
+    font-weight: bold;
+    border-top: 1px solid var(--accent2);
+  }
+
+  /* ── FORMS ────────────────────────────────────────────── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .form-grid.cols-3 { grid-template-columns: 2fr 1fr 1fr; }
+  .form-grid.cols-1 { grid-template-columns: 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+  .field input, .field select {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,170,.12);
+  }
+
+  .btn {
+    font-family: var(--cond);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 20px;
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    cursor: pointer;
+    background: var(--surface2);
+    color: var(--text);
+    transition: all .15s;
+  }
+  .btn:hover { border-color: var(--text2); color: #fff; }
+  .btn.primary {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+  .btn.primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .btn.danger { border-color: var(--danger); color: var(--danger); }
+  .btn.danger:hover { background: rgba(224,82,82,.12); }
+
+  /* ── COMPONENTE LIST IN FORM ─────────────────────────── */
+  .comp-list { margin-top: 14px; }
+  .comp-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    margin-bottom: 6px;
+  }
+  .comp-row span { font-family: var(--mono); font-size: 12px; color: var(--text); flex: 1; }
+  .comp-row .comp-del {
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); font-size: 16px;
+    transition: color .15s;
+  }
+  .comp-row .comp-del:hover { color: var(--danger); }
+
+  /* ── PRECO UPDATE ────────────────────────────────────── */
+  .comp-preco-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    margin-bottom: 8px;
+    background: var(--surface2);
+    transition: border-color .15s;
+  }
+  .comp-preco-item:hover { border-color: var(--border2); }
+  .comp-preco-item .cp-name { font-family: var(--sans); font-weight: 600; color: #fff; flex: 1; }
+  .comp-preco-item .cp-qtd { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+  .comp-preco-item .cp-cur { font-family: var(--mono); font-size: 12px; color: var(--warn); min-width: 80px; text-align: right; }
+  .cp-input {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    width: 90px;
+    outline: none;
+  }
+  .cp-input:focus { border-color: var(--accent); }
+  .cp-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 12px;
+    background: rgba(0,212,170,.1);
+    border: 1px solid var(--accent2);
+    color: var(--accent);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .cp-btn:hover { background: rgba(0,212,170,.2); }
+
+  /* ── TOAST ────────────────────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--accent);
+    padding: 12px 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    border-radius: 3px;
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all .3s;
+    max-width: 320px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.error { border-left-color: var(--danger); }
+
+  /* ── EMPTY STATE ─────────────────────────────────────── */
+  .empty {
+    text-align: center; padding: 60px 20px;
+    font-family: var(--mono); color: var(--text3);
+    font-size: 12px;
+  }
+  .empty .icon { font-size: 40px; margin-bottom: 12px; opacity: .3; }
+
+  /* ── TOTAL BADGE ─────────────────────────────────────── */
+  .total-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(0,212,170,.08);
+    border: 1px solid rgba(0,212,170,.25);
+    padding: 10px 16px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    margin-top: 14px;
+  }
+  .total-badge strong { font-size: 18px; }
+
+  /* ── DIVIDER ─────────────────────────────────────────── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeIn .25s ease forwards; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">SFP</div>
+  <h1>Sistema de Fórmulas de Produção</h1>
+  <div class="status-dot">
+    <div class="dot"></div>
+    <span id="db-status">conectado</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Produtos</div>
+      <div id="produto-list"></div>
+    </div>
+  </aside>
+
+  <!-- TABS + MAIN -->
+  <div style="display:flex;flex-direction:column;">
+    <div class="tabs">
+      <div class="tab active" data-tab="explosao">🌿 Explosão</div>
+      <div class="tab" data-tab="producao">⚙️ Produção</div>
+      <div class="tab" data-tab="precos">💰 Preços</div>
+      <div class="tab" data-tab="cadastro">＋ Cadastrar</div>
+    </div>
+
+    <main>
+
+      <!-- PAINEL: EXPLOSÃO -->
+      <div class="panel active" id="tab-explosao">
+        <div id="explosao-content">
+          <div class="empty">
+            <div class="icon">🌿</div>
+            Selecione um produto na barra lateral para ver a explosão da fórmula
+          </div>
+        </div>
+      </div>
+
+      <!-- PAINEL: PRODUÇÃO -->
+      <div class="panel" id="tab-producao">
+        <div class="card">
+          <div class="card-head">
+            <h3>Calcular Produção</h3>
+            <span class="tag">QTD × COMPONENTES</span>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field">
+                <label>Produto</label>
+                <select id="prod-select-producao">
+                  <option value="">— selecione —</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Quantidade a produzir</label>
+                <input type="number" id="qtd-producao" min="1" value="10" placeholder="ex: 100">
+              </div>
+            </div>
+            <br>
+            <button class="btn primary" onclick="calcularProducao()">Calcular</button>
+          </div>
+        </div>
+        <div id="producao-result"></div>
+      </div>
+
+      <!-- PAINEL: PREÇOS -->
+      <div class="panel" id="tab-precos">
+        <div class="card">
+          <div class="card-head">
+            <h3>Atualizar Preço de Componente</h3>
+            <span class="tag">IMPLOSÃO</span>
+          </div>
+          <div class="card-body">
+            <div class="field" style="max-width:320px">
+              <label>Produto</label>
+              <select id="prod-select-preco" onchange="carregarComponentesPreco()">
+                <option value="">— selecione —</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="preco-componentes"></div>
+      </div>
+
+      <!-- PAINEL: CADASTRO -->
+      <div class="panel" id="tab-cadastro">
+        <div class="card">
+          <div class="card-head"><h3>Novo Produto</h3></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field">
+                <label>Nome do produto</label>
+                <input type="text" id="novo-nome" placeholder="ex: Caneta Esferográfica">
+              </div>
+              <div class="field">
+                <label>Quantidade inicial</label>
+                <input type="number" id="novo-qtd" value="0" min="0">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Componentes da Fórmula</h3></div>
+          <div class="card-body">
+            <div class="form-grid cols-3">
+              <div class="field">
+                <label>Nome do componente</label>
+                <input type="text" id="comp-nome" placeholder="ex: Tinta">
+              </div>
+              <div class="field">
+                <label>Quantidade</label>
+                <input type="number" id="comp-qtd" value="1" min="1">
+              </div>
+              <div class="field">
+                <label>Custo unitário (R$)</label>
+                <input type="number" id="comp-custo" step="0.01" min="0" placeholder="0.00">
+              </div>
+            </div>
+            <br>
+            <button class="btn" onclick="adicionarComponenteTemp()">+ Adicionar Componente</button>
+
+            <div class="comp-list" id="comp-list-temp"></div>
+          </div>
+        </div>
+
+        <button class="btn primary" onclick="salvarProduto()" style="width:100%;padding:14px;">
+          SALVAR PRODUTO
+        </button>
+
+        <hr class="divider">
+
+        <!-- Adicionar componente a produto existente -->
+        <div class="card">
+          <div class="card-head"><h3>Adicionar Componente a Produto Existente</h3></div>
+          <div class="card-body">
+            <div class="form-grid cols-3">
+              <div class="field">
+                <label>Produto</label>
+                <select id="add-comp-produto">
+                  <option value="">— selecione —</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Nome</label>
+                <input type="text" id="add-comp-nome" placeholder="Componente">
+              </div>
+              <div class="field">
+                <label>Quantidade</label>
+                <input type="number" id="add-comp-qtd" value="1" min="1">
+              </div>
+            </div>
+            <br>
+            <div class="form-grid">
+              <div class="field">
+                <label>Custo unitário (R$)</label>
+                <input type="number" id="add-comp-custo" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button class="btn primary" onclick="adicionarComponenteExistente()" style="width:100%">
+                  Adicionar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+let produtos = [];
+let produtoAtivo = null;
+let componentesTemp = [];
+
+// ── Bootstrap ───────────────────────────────────────────
+async function init() {
+  await carregarProdutos();
+}
+
+// ── Tabs ─────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('tab-' + t.dataset.tab).classList.add('active');
+  });
+});
+
+// ── API helpers ──────────────────────────────────────────
+async function api(path, opts={}) {
+  try {
+    const r = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts
+    });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e.erro || r.statusText);
+    }
+    return r.json();
+  } catch(err) {
+    toast(err.message, true);
+    throw err;
+  }
+}
+
+// ── Toast ────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (err ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3000);
+}
+
+// ── Carregar produtos ────────────────────────────────────
+async function carregarProdutos() {
+  try {
+    produtos = await api('/produtos');
+    renderSidebar();
+    populateSelects();
+  } catch(e) {
+    document.getElementById('db-status').textContent = 'erro de conexão';
+    document.getElementById('db-status').style.color = 'var(--danger)';
+    document.querySelector('.dot').style.background = 'var(--danger)';
+    document.querySelector('.dot').style.boxShadow = '0 0 8px var(--danger)';
+  }
+}
+
+function renderSidebar() {
+  const el = document.getElementById('produto-list');
+  if (!produtos.length) {
+    el.innerHTML = `<div style="font-family:var(--mono);font-size:11px;color:var(--text3);padding:8px">
+      Nenhum produto cadastrado</div>`;
+    return;
+  }
+  el.innerHTML = produtos.map(p => `
+    <div class="produto-item ${produtoAtivo?.id === p.id ? 'active' : ''}"
+         onclick="selecionarProduto(${p.id})">
+      <div>
+        <div class="pi-name">${esc(p.nome)}</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text2)">
+          Qtd: ${p.quantidadeTotal}
+        </div>
+      </div>
+      <div class="pi-cost">R$ ${p.custoTotal.toFixed(2)}</div>
+      <button class="pi-del" onclick="event.stopPropagation();excluirProduto(${p.id},'${esc(p.nome)}')" title="Excluir">✕</button>
+    </div>
+  `).join('');
+}
+
+function populateSelects() {
+  const opts = produtos.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('prod-select-producao').innerHTML = '<option value="">— selecione —</option>' + opts;
+  document.getElementById('prod-select-preco').innerHTML = '<option value="">— selecione —</option>' + opts;
+  document.getElementById('add-comp-produto').innerHTML = '<option value="">— selecione —</option>' + opts;
+}
+
+// ── Selecionar produto (explosão) ────────────────────────
+async function selecionarProduto(id) {
+  try {
+    const data = await api('/formula?id=' + id);
+    produtoAtivo = data.produto;
+    renderSidebar();
+    renderExplosao(data);
+    // Muda para aba de explosão
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    document.querySelector('[data-tab="explosao"]').classList.add('active');
+    document.getElementById('tab-explosao').classList.add('active');
+  } catch(e) { /* toast já foi */ }
+}
+
+function renderExplosao(data) {
+  const p = data.produto;
+  const tree = data.arvore;
+  const el = document.getElementById('explosao-content');
+
+  el.innerHTML = `
+    <div class="card fade-in">
+      <div class="card-head">
+        <h3>${esc(p.nome)}</h3>
+        <span class="tag">EXPLOSÃO</span>
+      </div>
+      <div class="card-body">
+        <div class="tree-root" id="tree-render"></div>
+        <div class="total-badge">
+          <span>CUSTO TOTAL</span>
+          <strong>R$ ${p.custoTotal.toFixed(2)}</strong>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const treeEl = document.getElementById('tree-render');
+  if (tree) renderTreeNode(treeEl, tree, 0);
+}
+
+function renderTreeNode(container, node, nivel) {
+  const div = document.createElement('div');
+  div.className = 'tree-node';
+
+  const row = document.createElement('div');
+  row.className = 'tree-node-row';
+
+  // indentação
+  for (let i = 0; i < nivel; i++) {
+    const ind = document.createElement('span');
+    ind.className = 'tree-indent';
+    row.appendChild(ind);
+  }
+
+  if (nivel > 0) {
+    const conn = document.createElement('span');
+    conn.className = 'tree-connector';
+    conn.textContent = nivel === 1 ? '├─' : '└─';
+    row.appendChild(conn);
+  }
+
+  const nome = document.createElement('span');
+  nome.className = 'tree-nome' + (nivel === 0 ? ' root-name' : '');
+  nome.textContent = node.nome;
+  row.appendChild(nome);
+
+  if (nivel > 0) {
+    const meta = document.createElement('div');
+    meta.className = 'tree-meta';
+    meta.innerHTML = `
+      <span><span class="val-label">QTD </span>${node.quantidade}</span>
+      <span><span class="val-label">UNIT </span>R$ ${node.custo.toFixed(2)}</span>
+      <span class="val-total">R$ ${node.subtotal.toFixed(2)}</span>
+    `;
+    row.appendChild(meta);
+  } else if (node.total !== undefined) {
+    const meta = document.createElement('div');
+    meta.className = 'tree-meta';
+    meta.innerHTML = `<span class="val-total">TOTAL: R$ ${node.total.toFixed(2)}</span>`;
+    row.appendChild(meta);
+  }
+
+  div.appendChild(row);
+
+  if (node.filhos && node.filhos.length) {
+    node.filhos.forEach(filho => renderTreeNode(div, filho, nivel + 1));
+  }
+
+  container.appendChild(div);
+}
+
+// ── Calcular produção ─────────────────────────────────────
+async function calcularProducao() {
+  const id  = document.getElementById('prod-select-producao').value;
+  const qtd = document.getElementById('qtd-producao').value;
+  if (!id) { toast('Selecione um produto', true); return; }
+  if (!qtd || qtd < 1) { toast('Informe uma quantidade válida', true); return; }
+
+  try {
+    const data = await api(`/producao?id=${id}&qtd=${qtd}`);
+    renderProducao(data);
+  } catch(e) { /* toast */ }
+}
+
+function renderProducao(data) {
+  const el = document.getElementById('producao-result');
+  if (!data.itens.length) {
+    el.innerHTML = '<div class="empty"><div class="icon">⚙️</div>Sem componentes</div>';
+    return;
+  }
+  el.innerHTML = `
+    <div class="card fade-in">
+      <div class="card-head">
+        <h3>${esc(data.produto)} × ${data.quantidade} unid.</h3>
+        <span class="tag">RESULTADO</span>
+      </div>
+      <div class="card-body">
+        <table class="prod-table">
+          <thead>
+            <tr>
+              <th>Componente</th>
+              <th class="num">Qtd/unid</th>
+              <th class="num">Qtd total</th>
+              <th class="num">Custo unit.</th>
+              <th class="num">Custo total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.itens.map(it => `
+              <tr>
+                <td>${esc(it.nome)}</td>
+                <td class="num">${it.quantidadeUnitaria}</td>
+                <td class="num">${it.quantidadeTotal}</td>
+                <td class="num">R$ ${it.custoUnit.toFixed(2)}</td>
+                <td class="num">R$ ${it.custoTotal.toFixed(2)}</td>
+              </tr>
+            `).join('')}
+            <tr class="total-row">
+              <td colspan="4">TOTAL GERAL</td>
+              <td class="num">R$ ${data.total}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ── Carregar componentes para atualização de preço ────────
+async function carregarComponentesPreco() {
+  const id = document.getElementById('prod-select-preco').value;
+  const el = document.getElementById('preco-componentes');
+  if (!id) { el.innerHTML = ''; return; }
+
+  try {
+    const data = await api('/formula?id=' + id);
+    const itens = data.arvore?.filhos || [];
+    if (!itens.length) {
+      el.innerHTML = '<div class="empty"><div class="icon">💰</div>Sem componentes</div>';
+      return;
+    }
+    el.innerHTML = `
+      <div class="card fade-in">
+        <div class="card-head"><h3>Componentes de ${esc(data.produto.nome)}</h3></div>
+        <div class="card-body">
+          ${itens.map(it => `
+            <div class="comp-preco-item">
+              <div class="cp-name">${esc(it.nome)}</div>
+              <div class="cp-qtd">Qtd: ${it.quantidade}</div>
+              <div class="cp-cur">R$ ${it.custo.toFixed(2)}</div>
+              <input class="cp-input" type="number" step="0.01" min="0"
+                     id="preco-${it.componenteId}" value="${it.custo.toFixed(2)}">
+              <button class="cp-btn"
+                      onclick="atualizarPreco(${it.componenteId}, ${id}, 'preco-${it.componenteId}', '${esc(it.nome)}')">
+                Salvar
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } catch(e) { /* toast */ }
+}
+
+async function atualizarPreco(componenteId, produtoId, inputId, nome) {
+  const novo = parseFloat(document.getElementById(inputId).value);
+  if (isNaN(novo) || novo < 0) { toast('Valor inválido', true); return; }
+
+  try {
+    const res = await api('/preco', {
+      method: 'PUT',
+      body: JSON.stringify({ componenteId, produtoId, custo: novo })
+    });
+    toast(`✓ ${nome} → R$ ${novo.toFixed(2)} | Novo total: R$ ${res.novoTotalProduto}`);
+    await carregarProdutos();
+    carregarComponentesPreco();
+    if (produtoAtivo?.id === produtoId) selecionarProduto(produtoId);
+  } catch(e) { /* toast */ }
+}
+
+// ── Cadastro ──────────────────────────────────────────────
+function adicionarComponenteTemp() {
+  const nome  = document.getElementById('comp-nome').value.trim();
+  const qtd   = parseInt(document.getElementById('comp-qtd').value);
+  const custo = parseFloat(document.getElementById('comp-custo').value);
+
+  if (!nome) { toast('Nome do componente obrigatório', true); return; }
+  if (!qtd || qtd < 1) { toast('Quantidade inválida', true); return; }
+  if (isNaN(custo) || custo < 0) { toast('Custo inválido', true); return; }
+
+  componentesTemp.push({ nome, qtd, custo });
+  renderComponentesTemp();
+
+  document.getElementById('comp-nome').value = '';
+  document.getElementById('comp-qtd').value = '1';
+  document.getElementById('comp-custo').value = '';
+}
+
+function renderComponentesTemp() {
+  const el = document.getElementById('comp-list-temp');
+  if (!componentesTemp.length) { el.innerHTML = ''; return; }
+  el.innerHTML = componentesTemp.map((c, i) => `
+    <div class="comp-row">
+      <span>${esc(c.nome)}</span>
+      <span style="color:var(--text2);font-size:11px">Qtd: ${c.qtd}</span>
+      <span style="color:var(--accent);font-family:var(--mono);font-size:11px">R$ ${c.custo.toFixed(2)}</span>
+      <button class="comp-del" onclick="removerComponenteTemp(${i})">×</button>
+    </div>
+  `).join('');
+}
+
+function removerComponenteTemp(i) {
+  componentesTemp.splice(i, 1);
+  renderComponentesTemp();
+}
+
+async function salvarProduto() {
+  const nome = document.getElementById('novo-nome').value.trim();
+  const qtd  = parseInt(document.getElementById('novo-qtd').value) || 0;
+
+  if (!nome) { toast('Nome do produto obrigatório', true); return; }
+  if (!componentesTemp.length) { toast('Adicione pelo menos um componente', true); return; }
+
+  try {
+    // 1. Criar produto
+    const prod = await api('/produto', {
+      method: 'POST',
+      body: JSON.stringify({ nome, quantidade: qtd })
+    });
+
+    // 2. Adicionar componentes
+    for (const c of componentesTemp) {
+      await api('/componente', {
+        method: 'POST',
+        body: JSON.stringify({
+          produtoId: prod.id,
+          nome: c.nome,
+          quantidade: c.qtd,
+          custo: c.custo
+        })
+      });
+    }
+
+    toast(`✓ Produto '${nome}' criado com ${componentesTemp.length} componente(s)`);
+    componentesTemp = [];
+    renderComponentesTemp();
+    document.getElementById('novo-nome').value = '';
+    document.getElementById('novo-qtd').value = '0';
+    await carregarProdutos();
+    selecionarProduto(prod.id);
+  } catch(e) { /* toast */ }
+}
+
+async function adicionarComponenteExistente() {
+  const prodId = document.getElementById('add-comp-produto').value;
+  const nome   = document.getElementById('add-comp-nome').value.trim();
+  const qtd    = parseInt(document.getElementById('add-comp-qtd').value);
+  const custo  = parseFloat(document.getElementById('add-comp-custo').value);
+
+  if (!prodId) { toast('Selecione um produto', true); return; }
+  if (!nome)   { toast('Nome obrigatório', true); return; }
+  if (!qtd || qtd < 1) { toast('Quantidade inválida', true); return; }
+  if (isNaN(custo) || custo < 0) { toast('Custo inválido', true); return; }
+
+  try {
+    await api('/componente', {
+      method: 'POST',
+      body: JSON.stringify({ produtoId: parseInt(prodId), nome, quantidade: qtd, custo })
+    });
+    toast(`✓ Componente '${nome}' adicionado`);
+    document.getElementById('add-comp-nome').value = '';
+    document.getElementById('add-comp-qtd').value = '1';
+    document.getElementById('add-comp-custo').value = '';
+    await carregarProdutos();
+    if (produtoAtivo?.id === parseInt(prodId)) selecionarProduto(parseInt(prodId));
+  } catch(e) { /* toast */ }
+}
+
+async function excluirProduto(id, nome) {
+  if (!confirm(`Excluir '${nome}' e todos os seus componentes?`)) return;
+  try {
+    await api('/produto?id=' + id, { method: 'DELETE' });
+    toast(`✓ '${nome}' excluído`);
+    if (produtoAtivo?.id === id) {
+      produtoAtivo = null;
+      document.getElementById('explosao-content').innerHTML = `
+        <div class="empty">
+          <div class="icon">🌿</div>
+          Selecione um produto na barra lateral
+        </div>`;
+    }
+    await carregarProdutos();
+  } catch(e) { /* toast */ }
+}
+
+function esc(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>
